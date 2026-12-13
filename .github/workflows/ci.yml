@@ -42,16 +42,17 @@ jobs:
 
       # The README states how many tests there are. That number is re-derived
       # here on every push from go test's own JSON events, so it cannot quietly
-      # drift: a test function is a passing top-level test, a case is any
-      # passing test or subtest. A failing test still fails the job.
+      # drift. A test function is a top-level test, a case is any test or
+      # subtest; both count a test that ran or was skipped on this runner (one
+      # test is Windows-only), keyed by package. A failing test fails the job.
       - name: Count the tests
         run: |
           go test ./... -count=1 -json > test-events.json
-          funcs=$(jq -r 'select(.Action == "pass" and .Test != null and (.Test | contains("/") | not)) | .Package + " " + .Test' test-events.json | sort -u | wc -l)
-          cases=$(jq -r 'select(.Action == "pass" and .Test != null) | .Package + " " + .Test' test-events.json | sort -u | wc -l)
+          keys='select((.Action == "pass" or .Action == "skip") and .Test != null)'
+          funcs=$(jq -r "$keys"' | select(.Test | contains("/") | not) | .Package + " " + .Test' test-events.json | sort -u | wc -l)
+          cases=$(jq -r "$keys"' | .Package + " " + .Test' test-events.json | sort -u | wc -l)
           skipped=$(jq -r 'select(.Action == "skip" and .Test != null) | .Package + " " + .Test' test-events.json | sort -u | wc -l)
           echo "TOTAL TESTS: ${cases} cases, ${funcs} test functions (${skipped} skipped on this runner)"
-          jq -r 'select(.Action == "skip" and .Test != null) | "skipped: " + .Package + " " + .Test' test-events.json | sort -u
 
   race:
     name: Race detector
