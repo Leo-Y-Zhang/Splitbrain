@@ -29,6 +29,28 @@ jobs:
       - run: go build ./...
       - run: go test ./... -count=1
 
+  totals:
+    name: Test totals
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+          check-latest: true
+
+      # The README states how many tests there are. That number is re-derived
+      # here on every push from go test's own JSON events, so it cannot quietly
+      # drift: a test function is a passing top-level test, a case is any
+      # passing test or subtest. A failing test still fails the job.
+      - name: Count the tests
+        run: |
+          go test ./... -count=1 -json > test-events.json
+          funcs=$(jq -r 'select(.Action == "pass" and .Test != null and (.Test | contains("/") | not)) | .Package + " " + .Test' test-events.json | sort -u | wc -l)
+          cases=$(jq -r 'select(.Action == "pass" and .Test != null) | .Package + " " + .Test' test-events.json | sort -u | wc -l)
+          echo "TOTAL TESTS: ${cases} cases, ${funcs} test functions"
+
   race:
     name: Race detector
     runs-on: ubuntu-latest
