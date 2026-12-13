@@ -346,8 +346,8 @@ tools/demo          the table above, executable; CI runs it on every push
 tools/mutations.py  the mutation evidence
 ```
 
-8,100 lines of Go and 9,000 lines of tests — 261 test functions, 467 cases
-including subtests. **No dependencies**: standard library only, and CI fails if
+8,100 lines of Go and 9,000 lines of tests — 261 test functions, 470 cases
+including subtests (CI's Test totals job re-counts both on every push). **No dependencies**: standard library only, and CI fails if
 `go.sum` ever stops being empty.
 
 ## Licence
