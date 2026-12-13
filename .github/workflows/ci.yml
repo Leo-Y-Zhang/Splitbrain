@@ -49,7 +49,9 @@ jobs:
           go test ./... -count=1 -json > test-events.json
           funcs=$(jq -r 'select(.Action == "pass" and .Test != null and (.Test | contains("/") | not)) | .Package + " " + .Test' test-events.json | sort -u | wc -l)
           cases=$(jq -r 'select(.Action == "pass" and .Test != null) | .Package + " " + .Test' test-events.json | sort -u | wc -l)
-          echo "TOTAL TESTS: ${cases} cases, ${funcs} test functions"
+          skipped=$(jq -r 'select(.Action == "skip" and .Test != null) | .Package + " " + .Test' test-events.json | sort -u | wc -l)
+          echo "TOTAL TESTS: ${cases} cases, ${funcs} test functions (${skipped} skipped on this runner)"
+          jq -r 'select(.Action == "skip" and .Test != null) | "skipped: " + .Package + " " + .Test' test-events.json | sort -u
 
   race:
     name: Race detector
